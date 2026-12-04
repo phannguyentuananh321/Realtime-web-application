@@ -99,8 +99,13 @@ app.post('/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/auth/me', authMiddleware, (req, res) => {
-  res.json({ user: req.user });
+app.get('/auth/me', authMiddleware, async (req, res) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.user.id },
+    select: { id: true, username: true, displayName: true },
+  });
+  if (!user) return res.status(401).json({ error: 'Tài khoản không còn tồn tại' });
+  res.json({ user });
 });
 
 // --- Room & History Routes ---
@@ -274,11 +279,17 @@ app.get('/images/:id', async (req, res) => {
 // --- Socket.IO ---
 const io = new Server(server, { cors: { origin: true, credentials: true } });
 
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   const token = socket.handshake.auth?.token;
   if (!token) return next(new Error('Unauthorized'));
   try {
-    socket.user = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET);
+    const user = await prisma.user.findUnique({
+      where: { id: payload.id },
+      select: { id: true, username: true, displayName: true },
+    });
+    if (!user) return next(new Error('Unauthorized'));
+    socket.user = user;
     next();
   } catch {
     next(new Error('Unauthorized'));
