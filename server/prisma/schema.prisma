@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  username     String    @unique
+  displayName  String
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  messages     Message[]
+}
+
+model Room {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Image {
+  id         String   @id @default(uuid())
+  storageKey String   @unique
+  mimeType   String
+  width      Int
+  height     Int
+  status     String   @default("unattached") // unattached | attached
+  createdAt  DateTime @default(now())
+  message    Message?
+}
+
+model Message {
+  id              String   @id @default(uuid())
+  roomId          String
+  userId          String
+  clientMessageId String   @unique
+  content         String
+  contentFormat   String   @default("html")
+  contentVersion  Int      @default(1)
+  imageId         String?   @unique
+  createdAt       DateTime  @default(now())
+  editedAt        DateTime?
+
+  room  Room   @relation(fields: [roomId], references: [id])
+  user  User   @relation(fields: [userId], references: [id])
+  image Image? @relation(fields: [imageId], references: [id])
+
+  @@index([roomId, createdAt, id])
+}

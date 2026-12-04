@@ -1,0 +1,12 @@
+# Dependencies & build outputs
+node_modules/
+client/dist/
+*.log
+
+# Environment & local uploads
+server/.env
+server/uploads/
+
+# Internal working docs (không cần khi nộp bài)
+USE_CASES.md
+CHECKLIST_REPORT.md
